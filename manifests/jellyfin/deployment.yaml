@@ -28,19 +28,19 @@ spec:
             requests:
               cpu: 500m
               memory: 1Gi
+            limits:
+              # Provided by the Intel GPU device plugin (apps/intel-gpu-plugin.yaml).
+              # It mounts /dev/dri and allows it in the device cgroup; a plain
+              # hostPath mount is visible but not openable.
+              gpu.intel.com/i915: 1
           volumeMounts:
             - name: config
               mountPath: /config
             - name: media
               mountPath: /media
-            - name: dri
-              mountPath: /dev/dri
             - name: transcode
               mountPath: /transcode
       volumes:
-        - name: dri
-          hostPath:
-            path: /dev/dri
         - name: transcode
           emptyDir:
             medium: Memory
