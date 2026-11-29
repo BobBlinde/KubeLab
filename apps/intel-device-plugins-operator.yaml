@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: intel-device-plugins-operator
+  namespace: argocd
+  annotations:
+    # The GPU plugin Application needs this operator's CRDs and webhook first.
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  source:
+    repoURL: https://intel.github.io/helm-charts/
+    chart: intel-device-plugins-operator
+    targetRevision: 0.37.2
+    helm:
+      values: |
+        manager:
+          devices:
+            gpu: true
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: inteldeviceplugins-system
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

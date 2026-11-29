@@ -1,0 +1,56 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: intel-gpu-plugin
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  source:
+    repoURL: https://intel.github.io/helm-charts/
+    chart: intel-device-plugins-gpu
+    targetRevision: 0.37.2
+    helm:
+      values: |
+        # Advertises gpu.intel.com/i915 on kubrick (i915 driver, Iris Xe).
+        # Jellyfin requests it instead of mounting /dev/dri as a hostPath,
+        # which the container's device cgroup blocks.
+
+        # No Node Feature Discovery in this cluster, so the chart's default
+        # selector (intel.feature.node.kubernetes.io/gpu) would never match,
+        # and its NodeFeatureRule objects need NFD's CRD. `null` removes the
+        # default key, because Helm merges maps instead of replacing them.
+        nodeFeatureRule: false
+        nodeSelector:
+          intel.feature.node.kubernetes.io/gpu: null
+          kubernetes.io/hostname: kubrick
+
+        # Don't run a monitoring sidecar, and let one pod use the iGPU at a
+        # time unless we raise this. Jellyfin transcodes need one slot; two
+        # simultaneous streams can share the GPU, so allow a few.
+        enableMonitoring: false
+        sharedDevNum: 4
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: inteldeviceplugins-system
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      # The GpuDevicePlugin CRD only exists once the operator has synced.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 20s
+        factor: 2
+        maxDuration: 5m
