@@ -15,18 +15,36 @@ spec:
       labels:
         app: jellyfin
     spec:
+      # gids of /dev/dri/card0 (video) and /dev/dri/renderD128 (render) on kubrick
+      securityContext:
+        supplementalGroups: [44, 991]
       containers:
         - name: jellyfin
           image: jellyfin/jellyfin:12.0
           ports:
             - name: http
               containerPort: 8096
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
           volumeMounts:
             - name: config
               mountPath: /config
             - name: media
               mountPath: /media
+            - name: dri
+              mountPath: /dev/dri
+            - name: transcode
+              mountPath: /transcode
       volumes:
+        - name: dri
+          hostPath:
+            path: /dev/dri
+        - name: transcode
+          emptyDir:
+            medium: Memory
+            sizeLimit: 4Gi
         - name: config
           persistentVolumeClaim:
             claimName: jellyfin-config
