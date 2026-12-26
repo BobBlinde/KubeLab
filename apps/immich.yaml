@@ -11,7 +11,7 @@ spec:
   sources:
     - repoURL: oci://ghcr.io/immich-app/immich-charts/immich
       path: "."
-      targetRevision: "0.13.1"
+      targetRevision: "0.14.0"
       helm:
         values: |
           controllers:
@@ -19,7 +19,7 @@ spec:
               containers:
                 main:
                   image:
-                    tag: v3.0.3
+                    tag: v4.0.1
 
           immich:
             persistence:
