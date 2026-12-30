@@ -229,6 +229,54 @@ same username and password, and any database name (e.g. `obsidian`). The
 plugin creates the database itself. Turn on end-to-end encryption in the
 plugin with a passphrase, so the notes are stored encrypted in CouchDB.
 
+#### Backups (weekly, to OneDrive)
+
+`manifests/livesync/backup-cronjob.yaml` runs restic every Sunday at 03:00
+UTC and backs up `/data/livesync` to its own repo in OneDrive (folder
+`kubelab-backups/livesync`). It works the same way as the Immich backup,
+including the token handling on the `livesync-backup-state` PVC and the
+8 weekly + 12 monthly retention. CouchDB can keep running during the
+backup, because its database files are append-only.
+
+The restic repo has no password, so end-to-end encryption in the plugin is
+what keeps the notes unreadable in OneDrive. Keep the passphrase somewhere
+outside the vault: an encrypted backup is useless without it.
+
+One-time setup: create the `rclone-onedrive` secret in this namespace too,
+from an `rclone.conf` made as described for Immich:
+
+```bash
+kubectl create secret generic rclone-onedrive \
+  --namespace livesync \
+  --from-file=rclone.conf=$HOME/.config/rclone/rclone.conf
+```
+
+On Windows, rclone keeps that file in `%APPDATA%\rclone\rclone.conf`.
+
+Then start the first run instead of waiting for Sunday:
+
+```bash
+kubectl -n livesync create job --from=cronjob/livesync-backup livesync-backup-manual
+kubectl -n livesync logs -f job/livesync-backup-manual
+```
+
+If only the server's data is lost, the easiest fix is to rebuild the remote
+database from a device that still has the vault, using the plugin. To
+restore from the backup instead:
+
+1. Set `replicas: 0` in `manifests/livesync/deployment.yaml` and push.
+   (ArgoCD's self-heal undoes a manual `kubectl scale`.)
+2. On the node, move the old data aside and restore as root:
+
+   ```bash
+   mv /data/livesync /data/livesync.old
+   restic --insecure-no-password -r rclone:onedrive:kubelab-backups/livesync \
+     restore latest:/data --target /data/livesync
+   ```
+
+3. Set `replicas: 1` again and push. CouchDB rebuilds its view indexes,
+   which aren't in the backup.
+
 ### Observability (grafana.blinde.net)
 
 `apps/prometheus.yaml` deploys `kube-prometheus-stack` (Prometheus,
