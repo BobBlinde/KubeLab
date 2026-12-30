@@ -15,6 +15,9 @@ spec:
       labels:
         app: actual
     spec:
+      # Otherwise Kubernetes sets ACTUAL_PORT=tcp://<service-ip>:80 for the "actual" service,
+      # and the server reads that as its listen port and fails to start
+      enableServiceLinks: false
       containers:
         - name: actual
           image: ghcr.io/actualbudget/actual:26.12.0
