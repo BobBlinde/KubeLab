@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: actual
+  namespace: actual
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - actual.blinde.net
+      secretName: actual-tls
+  rules:
+    - host: actual.blinde.net
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: actual
+                port:
+                  number: 80

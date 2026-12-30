@@ -277,6 +277,26 @@ restore from the backup instead:
 3. Set `replicas: 1` again and push. CouchDB rebuilds its view indexes,
    which aren't in the backup.
 
+### Actual Budget (actual.blinde.net)
+
+`apps/actual.yaml` deploys `manifests/actual`: the
+[Actual Budget](https://actualbudget.org) sync server, which also serves
+the web app. The budgets and the server's account database live at
+`/data/actual` on the node, via a static PV/PVC pair (`pv.yaml`,
+`storageClassName: manual`, `Retain`, pinned to `kubrick`).
+
+No secrets are needed, but the server has no password until someone sets
+one: the first visitor to `https://actual.blinde.net` gets to choose it.
+Open the site and set the password as soon as the app is up. To set it
+before the site is reachable, sync the app before adding the DNS record
+and go through a port-forward to `http://localhost:5006`:
+
+```bash
+kubectl -n actual port-forward svc/actual 5006:80
+```
+
+There's no backup job for this app yet.
+
 ### Observability (grafana.blinde.net)
 
 `apps/prometheus.yaml` deploys `kube-prometheus-stack` (Prometheus,
