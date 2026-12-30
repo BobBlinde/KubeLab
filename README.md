@@ -346,6 +346,16 @@ There's no Tempo (tracing) yet, because nothing in the cluster emits
 traces. If that changes, the first candidate is k3s's Traefik, which can
 export OTLP traces for every ingress request.
 
+### HTTP to HTTPS redirect (Traefik)
+
+`apps/traefik-config.yaml` deploys a `HelmChartConfig` that makes the
+Traefik bundled with k3s redirect all plain HTTP requests to HTTPS, for
+every host. Applying a change to it restarts Traefik.
+
+For hosts proxied by Cloudflare, the zone's SSL/TLS mode must be Full or
+Full (strict). With Flexible, Cloudflare connects over HTTP and the
+redirect loops forever.
+
 ### ArgoCD Ingress (argocd.blinde.net)
 
 ArgoCD is exposed via TLS passthrough rather than edge termination, so

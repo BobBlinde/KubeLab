@@ -1,0 +1,14 @@
+# Extra settings for the Traefik that k3s installs. k3s merges these into its
+# own Helm release, so the name and namespace must stay as they are.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      # Port 443, not "websecure": that entrypoint listens on 8443 inside the pod,
+      # and the redirect would send browsers there
+      - "--entryPoints.web.http.redirections.entryPoint.to=:443"
+      - "--entryPoints.web.http.redirections.entryPoint.scheme=https"
